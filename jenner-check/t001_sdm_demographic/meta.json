@@ -1,0 +1,1 @@
+{"bundle":"t001_sdm_demographic","source_file":"SDM_Demographic.sas","source_blob_sha":"7f41ba18d8b566fafde7b7867efa17f4decd78b9","source_commit":"7b49a8690d15732988c8df8491dfcc3e1995003f","notes":"Baseline-characteristics table macros (demofrq, cont); libname and ods rtf path pointed at the working dir; sample pam_trust dataset generated in autoexec.sas"}

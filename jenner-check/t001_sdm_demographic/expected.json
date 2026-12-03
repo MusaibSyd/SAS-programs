@@ -1,0 +1,20 @@
+{
+  "_captured_at": "2026-12-03T04:31:29.011327Z",
+  "_captured_run_id": "r_9c1308c71b4d4875a347f06f9b23c538",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: PROC DATASETS library=WORK",
+    "NOTE: PROC FORMAT library=WORK",
+    "NOTE: There were 64 observations read from the data set ANALYSES.PAM_TRUST.",
+    "NOTE: PROC SORT data=WORK.TOT_"
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

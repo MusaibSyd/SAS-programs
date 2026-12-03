@@ -1,0 +1,20 @@
+{
+  "_captured_at": "2026-12-03T04:31:29.023762Z",
+  "_captured_run_id": "r_fb619ffed00a450b997b43d19553b234",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: PROC DATASETS library=WORK",
+    "NOTE: There were 60 observations read from the data set ABC.AD3.",
+    "NOTE: PROC SORT data=WORK.TOT_",
+    "NOTE: There were 60 observations read from the data set WORK.TOT_."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

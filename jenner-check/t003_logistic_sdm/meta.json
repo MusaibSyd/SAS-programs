@@ -1,0 +1,1 @@
+{"bundle":"t003_logistic_sdm","source_file":"Logistic_Reg_Mutivariate_SDM.sas","source_blob_sha":"6a55e85d5407bdcdf859cea019fa430476be7ff5","source_commit":"7b49a8690d15732988c8df8491dfcc3e1995003f","notes":"Stepwise logistic regression for shared decision making; libname and ods rtf path pointed at the working dir; sample pam_trust dataset generated in autoexec.sas"}

@@ -1,0 +1,1 @@
+{"bundle":"t002_baseline_khanik_afrin","source_file":"Baseline_Characteristics_Khanik_Afrin.sas","source_blob_sha":"0854a4299aa502d22e2262a6992f1e33ce745614","source_commit":"7b49a8690d15732988c8df8491dfcc3e1995003f","notes":"Khanik vs Afrin baseline table (demofrq macro); libname and ods rtf path pointed at the working dir; sample ad3 dataset generated in autoexec.sas"}
