@@ -1,0 +1,415 @@
+                                                   The Jenner System              04:31 Thursday, December 3, 2026     1
+
+                                                 The LOGISTIC Procedure
+                                                   Model Information             
+
+                                      Data Set                   WORK.TOT        
+                                      Response Variable          sdmc            
+                                      Number of Response Levels  2               
+                                      Model                      binary logit    
+                                      Optimization Technique     Fisher's scoring
+
+                                         Number of Observations Read        95
+                                         Number of Observations Used        43
+
+                                                    Response Profile               
+                                      Probability modeled is sdmc='SDM Score >26'  
+
+                                     Ordered Value  sdmc            Total Frequency
+                                     -------------  --------------  ---------------
+                                                 1  SDM Score <=26               31
+                                                 2  SDM Score >26                12
+
+                                                Class Level Information         
+
+                                                               Design Variables
+                                        Class       Value                       
+                                        ----------  --------  --------  --------
+                                        age_catn    0                           
+                                        genn        0                1          
+                                                    1                0          
+                                        educationn  0                1          
+                                                    1                0          
+                                        racen       1                0         0
+                                                    2                1         0
+                                                    3                0         1
+                                        incomen     0                1          
+                                                    1                0          
+                                        fstn        0                1          
+                                                    1                0          
+
+                                               Step 0. Intercept entered:
+
+                                               Model Convergence Status           
+
+                                     Convergence criterion (GCONV=1E-8) satisfied.
+
+                                                   -2 Log L = 50.918
+
+                                                Residual Chi-Square Test    
+
+                                            Chi-Square        DF  Pr > ChiSq
+                                            ----------  --------  ----------
+                                                8.4947         9      0.4852
+
+                                            Step 1. Effect incomen entered:
+
+                                               Model Convergence Status           
+
+                                     Convergence criterion (GCONV=1E-8) satisfied.
+
+                                                 Model Fit Statistics                
+
+                                  Criterion  Intercept Only  Intercept and Covariates
+                                  ---------  --------------  ------------------------
+                                  AIC                52.918                    52.691
+                                  SC                 54.679                    56.213
+                                  -2 Log L           50.918                    48.691
+
+                                         Testing Global Null Hypothesis: BETA=0      
+
+                                   Test              Chi-Square        DF  Pr > ChiSq
+                                   ----------------  ----------  --------  ----------
+                                   Likelihood Ratio      2.2275         1      0.1356
+                                   Score                 2.3061         1      0.1289
+                                   Wald                  2.2224         1      0.1360
+
+                                                Residual Chi-Square Test    
+
+                                            Chi-Square        DF  Pr > ChiSq
+                                            ----------  --------  ----------
+                                                6.5394         8      0.5870
+
+                                           Step 2. Effect socsupport entered:
+
+                                               Model Convergence Status           
+
+                                     Convergence criterion (GCONV=1E-8) satisfied.
+
+                                                 Model Fit Statistics                
+
+                                  Criterion  Intercept Only  Intercept and Covariates
+                                  ---------  --------------  ------------------------
+                                  AIC                52.918                    52.212
+                                  SC                 54.679                    57.496
+                                  -2 Log L           50.918                    46.212
+
+                                         Testing Global Null Hypothesis: BETA=0      
+
+                                   Test              Chi-Square        DF  Pr > ChiSq
+                                   ----------------  ----------  --------  ----------
+                                   Likelihood Ratio      4.7060         2      0.0951
+                                   Score                 4.6965         2      0.0955
+                                   Wald                  4.2069         2      0.1220
+
+                                                Residual Chi-Square Test    
+
+                                            Chi-Square        DF  Pr > ChiSq
+                                            ----------  --------  ----------
+                                                4.2738         7      0.7478
+
+                                              Step 3. Effect genn entered:
+
+                                               Model Convergence Status           
+
+                                     Convergence criterion (GCONV=1E-8) satisfied.
+
+                                                 Model Fit Statistics                
+
+                                  Criterion  Intercept Only  Intercept and Covariates
+                                  ---------  --------------  ------------------------
+                                  AIC                52.918                    52.971
+                                  SC                 54.679                    60.015
+                                  -2 Log L           50.918                    44.971
+
+                                         Testing Global Null Hypothesis: BETA=0      
+
+                                   Test              Chi-Square        DF  Pr > ChiSq
+                                   ----------------  ----------  --------  ----------
+                                   Likelihood Ratio      5.9477         3      0.1142
+                                   Score                 5.7550         3      0.1242
+                                   Wald                  4.9578         3      0.1749
+
+                                                Residual Chi-Square Test    
+
+                                            Chi-Square        DF  Pr > ChiSq
+                                            ----------  --------  ----------
+                                                3.1215         6      0.7934
+
+                                             Step 4. Effect racen entered:
+
+                                               Model Convergence Status           
+
+                                     Convergence criterion (GCONV=1E-8) satisfied.
+
+                                                 Model Fit Statistics                
+
+                                  Criterion  Intercept Only  Intercept and Covariates
+                                  ---------  --------------  ------------------------
+                                  AIC                52.918                    54.689
+                                  SC                 54.679                    65.256
+                                  -2 Log L           50.918                    42.689
+
+                                         Testing Global Null Hypothesis: BETA=0      
+
+                                   Test              Chi-Square        DF  Pr > ChiSq
+                                   ----------------  ----------  --------  ----------
+                                   Likelihood Ratio      8.2290         5      0.1441
+                                   Score                 7.5133         5      0.1852
+                                   Wald                  6.0392         5      0.3024
+
+                                                Residual Chi-Square Test    
+
+                                            Chi-Square        DF  Pr > ChiSq
+                                            ----------  --------  ----------
+                                                1.1197         4      0.8911
+
+                                           Step 5. Effect educationn entered:
+
+                                               Model Convergence Status           
+
+                                     Convergence criterion (GCONV=1E-8) satisfied.
+
+                                                 Model Fit Statistics                
+
+                                  Criterion  Intercept Only  Intercept and Covariates
+                                  ---------  --------------  ------------------------
+                                  AIC                52.918                    55.857
+                                  SC                 54.679                    68.186
+                                  -2 Log L           50.918                    41.857
+
+                                         Testing Global Null Hypothesis: BETA=0      
+
+                                   Test              Chi-Square        DF  Pr > ChiSq
+                                   ----------------  ----------  --------  ----------
+                                   Likelihood Ratio      9.0610         6      0.1702
+                                   Score                 8.3909         6      0.2108
+                                   Wald                  6.3369         6      0.3865
+
+                                                Residual Chi-Square Test    
+
+                                            Chi-Square        DF  Pr > ChiSq
+                                            ----------  --------  ----------
+                                                0.3183         3      0.9566
+
+                                            Step 6. Effect pam_sum entered:
+
+                                               Model Convergence Status           
+
+                                     Convergence criterion (GCONV=1E-8) satisfied.
+
+                                                 Model Fit Statistics                
+
+                                  Criterion  Intercept Only  Intercept and Covariates
+                                  ---------  --------------  ------------------------
+                                  AIC                52.918                    57.640
+                                  SC                 54.679                    71.730
+                                  -2 Log L           50.918                    41.640
+
+                                         Testing Global Null Hypothesis: BETA=0      
+
+                                   Test              Chi-Square        DF  Pr > ChiSq
+                                   ----------------  ----------  --------  ----------
+                                   Likelihood Ratio      9.2780         7      0.2333
+                                   Score                 8.4883         7      0.2915
+                                   Wald                  6.2860         7      0.5068
+
+                                                Residual Chi-Square Test    
+
+                                            Chi-Square        DF  Pr > ChiSq
+                                            ----------  --------  ----------
+                                                0.0996         2      0.9514
+
+                                              Step 7. Effect fstn entered:
+
+                                               Model Convergence Status           
+
+                                     Convergence criterion (GCONV=1E-8) satisfied.
+
+                                                 Model Fit Statistics                
+
+                                  Criterion  Intercept Only  Intercept and Covariates
+                                  ---------  --------------  ------------------------
+                                  AIC                52.918                    59.567
+                                  SC                 54.679                    75.417
+                                  -2 Log L           50.918                    41.567
+
+                                         Testing Global Null Hypothesis: BETA=0      
+
+                                   Test              Chi-Square        DF  Pr > ChiSq
+                                   ----------------  ----------  --------  ----------
+                                   Likelihood Ratio      9.3516         8      0.3135
+                                   Score                 8.4902         8      0.3871
+                                   Wald                  6.2701         8      0.6170
+
+                                                Residual Chi-Square Test    
+
+                                            Chi-Square        DF  Pr > ChiSq
+                                            ----------  --------  ----------
+                                                0.0256         1      0.8728
+
+                                             Step 8. Effect trust entered:
+
+                                               Model Convergence Status           
+
+                                     Convergence criterion (GCONV=1E-8) satisfied.
+
+                                                 Model Fit Statistics                
+
+                                  Criterion  Intercept Only  Intercept and Covariates
+                                  ---------  --------------  ------------------------
+                                  AIC                52.918                    61.541
+                                  SC                 54.679                    79.153
+                                  -2 Log L           50.918                    41.541
+
+                                         Testing Global Null Hypothesis: BETA=0      
+
+                                   Test              Chi-Square        DF  Pr > ChiSq
+                                   ----------------  ----------  --------  ----------
+                                   Likelihood Ratio      9.3772         9      0.4032
+                                   Score                 8.4947         9      0.4852
+                                   Wald                  6.2899         9      0.7106
+
+                  NOTE: No (additional) effects met the 1 significance level for entry into the model.
+
+                                             Summary of Stepwise Selection                                   
+
+                            Effect
+               Step  Entered     Removed         DF  Number In  Score Chi-Square  Wald Chi-Square  Pr > ChiSq
+           --------  ----------  --------  --------  ---------  ----------------  ---------------  ----------
+                  1  incomen                      1          1            2.3061                       0.1289
+                  2  socsupport                   1          2            2.3957                       0.1217
+                  3  genn                         1          3            1.2606                       0.2615
+                  4  racen                        2          4            2.0853                       0.3525
+                  5  educationn                   1          5            0.8106                       0.3680
+                  6  pam_sum                      1          6            0.2189                       0.6399
+                  7  fstn                         1          7            0.0738                       0.7859
+                  8  trust                        1          8            0.0256                       0.8728
+
+                                                   Variables Selected
+
+                                                   Variable  
+                                                   ----------
+                                                   incomen   
+                                                   socsupport
+                                                   genn      
+                                                   racen     
+                                                   educationn
+                                                   pam_sum   
+                                                   fstn      
+                                                   trust     
+
+                                              Type 3 Analysis of Effects            
+
+                                   Effect            DF  Wald Chi-Square  Pr > ChiSq
+                                   ----------  --------  ---------------  ----------
+                                   trust              1           0.0256      0.8729
+                                   socsupport         1           0.3521      0.5529
+                                   pam_sum            1           0.2829      0.5948
+                                   genn               1           1.5717      0.2100
+                                   educationn         1           0.7700      0.3802
+                                   racen              2           2.0494      0.3589
+                                   incomen            1           3.8995      0.0483
+                                   fstn               1           0.0799      0.7775
+
+                                       Analysis of Maximum Likelihood Estimates                       
+
+                 Parameter                   DF  Estimate  Standard Error  Wald Chi-Square  Pr > ChiSq
+                 ----------  --------  --------  --------  --------------  ---------------  ----------
+                 Intercept                    1   -5.0775          4.5491           1.2458      0.2644
+                 trust                        1   -0.0228          0.1422           0.0256      0.8729
+                 socsupport                   1    0.0456          0.0769           0.3521      0.5529
+                 pam_sum                      1    0.0284          0.0534           0.2829      0.5948
+                 genn        0                1   -1.0687          0.8525           1.5717      0.2100
+                 educationn  0                1   -0.7688          0.8761           0.7700      0.3802
+                 racen       2                1    2.2699          1.6064           1.9968      0.1576
+                 racen       3                1    1.2814          1.3714           0.8731      0.3501
+                 incomen     0                1    2.4881          1.2600           3.8995      0.0483
+                 fstn        0                1    0.2518          0.8910           0.0799      0.7775
+
+                                                 Odds Ratio Estimates                     
+
+                                                                95% Wald Confidence Limits
+                             Effect             Point Estimate                            
+                             -----------------  --------------  ------------  ------------
+                             trust                       0.978         0.740         1.292
+                             socsupport                  1.047         0.900         1.217
+                             pam_sum                     1.029         0.927         1.142
+                             genn 0 vs 1                 0.343         0.065         1.826
+                             educationn 0 vs 1           0.464         0.083         2.581
+                             racen 2 vs 1                9.679         0.415       225.522
+                             racen 3 vs 1                3.602         0.245        52.948
+                             incomen 0 vs 1             12.038         1.019       142.248
+                             fstn 0 vs 1                 1.286         0.224         7.375
+
+                             Association of Predicted Probabilities and Observed Responses
+
+                             Percent Concordant      80.6  Somers' D     0.613
+                             Percent Discordant      19.4  Gamma         0.613
+                             Percent Tied             0.0  Tau-a         0.252
+                             Pairs                    372  c             0.806
+
+
+                                                                                                  Table
+                                                                           Logistic Regression Model for SDM Using Medain Value
+Parameter
+Age Category
+Gender
+Race
+Education
+Income
+Financialstrain
+Trust Score
+Patient Activation Measure sum score
+Social support sum score
+Abbreviation: OR=Odds Ratio, CI=Confidence Interval
+Only non missing value were included
+Dependent variable, SDM scores (event='SDM Score >26')
+
+                                   Table
+                                  Logistic Regression Model for SDM Using Medain Value
+                                     OR
+
+
+
+
+
+
+
+
+
+Abbreviation: OR=Odds Ratio, CI=Confidence Interval
+Only non missing value were included
+Dependent variable, SDM scores (event='SDM Score >26')
+
+                                                                                                 Table
+                                                                          Logistic Regression Model for SDM Using Medain Value
+                                                                                                   CI
+
+
+
+
+
+
+
+
+
+Abbreviation: OR=Odds Ratio, CI=Confidence Interval
+Only non missing value were included
+Dependent variable, SDM scores (event='SDM Score >26')
+
+                                                                                                 Table
+                                                                          Logistic Regression Model for SDM Using Medain Value
+                                                                                                P-value
+
+
+
+
+
+
+
+
+
+Abbreviation: OR=Odds Ratio, CI=Confidence Interval
+Only non missing value were included
+Dependent variable, SDM scores (event='SDM Score >26')

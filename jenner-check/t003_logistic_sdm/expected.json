@@ -1,0 +1,16 @@
+{
+  "_captured_at": "2026-12-03T04:31:29.036835Z",
+  "_captured_run_id": "r_7cda27726f5a4ee19067ec3c3b88cb96",
+  "status": "ok",
+  "exit_code": 1,
+  "log_contains": [
+    "NOTE: PROC DATASETS library=WORK",
+    "NOTE: There were 95 observations read from the data set ANALYSES.PAM_TRUST.",
+    "NOTE: PROC SORT data=WORK.TOT_",
+    "NOTE: There were 95 observations read from the data set WORK.TOT_."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ]
+}

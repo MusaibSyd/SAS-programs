@@ -1,0 +1,603 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* sample stand-in for the analyses.pam_trust dataset the script reads */
+5          libname analyses ".";
+NOTE: Library ANALYSES assigned path=..
+6          data analyses.pam_trust;
+7            call streaminit(7);
+8            do idno = 1 to 60;
+9              r = rand('uniform');
+10             if r < .45 then age_cat='<65'; else if r < .8 then age_cat='65 - 74'; else age_cat='>=75';
+11             if rand('uniform') < .5 then do; gendern=1; gender='Male'; end; else do; gendern=0; gender='Female'; end;
+12             k = ceil(rand('uniform')*3);
+13             race = scan('White,Black/African American,Other', k, ',');
+14             racen = k;
+15             educationn = (rand('uniform') < .6);
+16             education = ifc(educationn=1, 'Greater than High School', 'High School or Less');
+17             incomen = (rand('uniform') < .55);
+18             income = ifc(incomen=1, '>20,000', '<=20,000');
+19             married = ifc(rand('uniform') < .5, 'Yes', 'No');
+20             financialstrain = ifc(rand('uniform') < .4, 'Yes', 'No');
+21             trust = round(20 + rand('normal')*4, 1);
+22             pam_sum = round(60 + rand('normal')*8, 1);
+23             socsupport = round(30 + rand('normal')*5, 1);
+24             sdm = round(25 + rand('normal')*6 + 0.1*(trust-20), 1);
+25             output;
+26             if mod(idno,15)=0 then output;
+27           end;
+28           drop r k;
+29         run;
+NOTE: DATA ANALYSES.PAM_TRUST
+
+
+NOTE: The data set ANALYSES.PAM_TRUST has 64 observations and 16 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+30
+31         proc datasets lib=work
+32          nolist kill;
+33         quit;
+NOTE: PROC DATASETS library=WORK
+
+34         run;
+35
+36         libname analyses ".";
+NOTE: Library ANALYSES assigned path=..
+37
+38         proc format;
+39         	value A
+40         		1='n'
+41                 2='Mean (SD)'
+42         		3 ='Sem'
+43         	    4='Median'
+44         	    5='Q1 ; Q3'
+45         	    6='Min ; Max';
+46         run;
+NOTE: PROC FORMAT library=WORK
+
+NOTE: FORMAT A defined (6 ranges).
+47
+48         data tot_;
+49          set analyses.pam_trust;
+50          if age_cat="<65" then age_catn=0;
+51          else if age_cat="65 - 74" then age_catn=1;
+52          else if age_cat=">=75" then age_catn=2;
+53          else if age_cat="Missing" then age_catn=3;
+54          if financialstrain="Yes" then fstn=0;
+55          else if financialstrain="No" then fstn=1;
+56          if gendern=1 then genn=0;
+57          else if gendern=0 then genn=1;
+58          if .<sdm<=26 then sdmc="SDM Score <=26";
+59          else if sdm > 26 then sdmc="SDM Score >26";
+60         run;
+NOTE: DATA WORK.TOT_
+
+
+NOTE: There were 64 observations read from the data set ANALYSES.PAM_TRUST.
+NOTE: The data set WORK.TOT_ has 64 observations and 20 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+61
+62         proc sort data=tot_ nodupkey out=tot; by idno; run;
+NOTE: PROC SORT data=WORK.TOT_
+
+NOTE: There were 64 observations read from the data set WORK.TOT_.
+NOTE: 4 observations with duplicate key values were deleted.
+NOTE: The data set WORK.TOT has 60 observations and 20 variables.
+NOTE: PROC SORT statement used.
+63
+64         proc sql noprint;
+65          select count(*)
+66          into :nobs
+67          from tot;
+68          quit;
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+69
+70         %macro demofrq (var=, dsout=, ord1=);
+71
+72         proc freq data=tot noprint;
+73         	table &var./ out=freq_tot(drop=percent);
+74         	where &var not in ('.' '');
+75         run;
+76
+77         data prefin;
+78         	set freq_tot;
+79         	length v1 col1 $100.;
+80         	if count ne . then col1=put(count,4.)||" ("||put((count/&nobs.)*100,4.1)||"%)";
+81         	else col1=put(count,4.);
+82         	ord1=&ord1;
+83         	v1=&var.;
+84         run;
+85
+86         proc sort; by ord1 v1; run;
+87
+88         data &dsout.;
+89          set prefin;
+90          by ord1;
+91          if first.ord1 then grpord=1;
+92          else grpord+1;
+93         run;
+94
+95         %mend;
+96
+97         %demofrq (var=age_cat, dsout=agefq,  ord1=1);
+NOTE: PROC FREQ
+NOTE: Output dataset WORK.FREQ_TOT has 3 observations and 2 variables.
+NOTE: PROC FREQ statement used.
+NOTE: DATA WORK.PREFIN
+
+
+NOTE: There were 3 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.PREFIN has 3 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.PREFIN
+
+NOTE: There were 3 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.PREFIN has 3 observations and 5 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.AGEFQ
+
+
+NOTE: There were 3 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.AGEFQ has 3 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+98         %demofrq (var=gender,  dsout=sexfq,  ord1=2);
+NOTE: PROC FREQ
+NOTE: Output dataset WORK.FREQ_TOT has 2 observations and 2 variables.
+NOTE: PROC FREQ statement used.
+NOTE: DATA WORK.PREFIN
+
+
+NOTE: There were 2 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.PREFIN has 2 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.PREFIN
+
+NOTE: There were 2 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.PREFIN has 2 observations and 5 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.SEXFQ
+
+
+NOTE: There were 2 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.SEXFQ has 2 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+99         %demofrq (var=race,    dsout=rcfq,  ord1=2.1);
+NOTE: PROC FREQ
+NOTE: Output dataset WORK.FREQ_TOT has 3 observations and 2 variables.
+NOTE: PROC FREQ statement used.
+NOTE: DATA WORK.PREFIN
+
+
+NOTE: There were 3 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.PREFIN has 3 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.PREFIN
+
+NOTE: There were 3 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.PREFIN has 3 observations and 5 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.RCFQ
+
+
+NOTE: There were 3 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.RCFQ has 3 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+100        %demofrq (var=married, dsout=marfq,  ord1=3);
+NOTE: PROC FREQ
+NOTE: Output dataset WORK.FREQ_TOT has 2 observations and 2 variables.
+NOTE: PROC FREQ statement used.
+NOTE: DATA WORK.PREFIN
+
+
+NOTE: There were 2 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.PREFIN has 2 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.PREFIN
+
+NOTE: There were 2 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.PREFIN has 2 observations and 5 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.MARFQ
+
+
+NOTE: There were 2 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.MARFQ has 2 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+101        %demofrq (var=education, dsout=edfq, ord1=4);
+NOTE: PROC FREQ
+NOTE: Output dataset WORK.FREQ_TOT has 2 observations and 2 variables.
+NOTE: PROC FREQ statement used.
+NOTE: DATA WORK.PREFIN
+
+
+NOTE: There were 2 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.PREFIN has 2 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.PREFIN
+
+NOTE: There were 2 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.PREFIN has 2 observations and 5 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.EDFQ
+
+
+NOTE: There were 2 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.EDFQ has 2 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+102        %demofrq (var=income,  dsout=incfq,   ord1=5);
+NOTE: PROC FREQ
+NOTE: Output dataset WORK.FREQ_TOT has 2 observations and 2 variables.
+NOTE: PROC FREQ statement used.
+NOTE: DATA WORK.PREFIN
+
+
+NOTE: There were 2 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.PREFIN has 2 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.PREFIN
+
+NOTE: There were 2 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.PREFIN has 2 observations and 5 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.INCFQ
+
+
+NOTE: There were 2 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.INCFQ has 2 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+103        %demofrq (var=financialstrain, dsout=finfq, ord1=6);
+NOTE: PROC FREQ
+NOTE: Output dataset WORK.FREQ_TOT has 2 observations and 2 variables.
+NOTE: PROC FREQ statement used.
+NOTE: DATA WORK.PREFIN
+
+
+NOTE: There were 2 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.PREFIN has 2 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.PREFIN
+
+NOTE: There were 2 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.PREFIN has 2 observations and 5 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.FINFQ
+
+
+NOTE: There were 2 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.FINFQ has 2 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+104
+105        *************;
+106
+107        %Macro cont (var=, dsout=, ord1=);
+108
+109        proc means data=tot nway noprint;
+110        var &var.;
+111        output out=stat n=n nmiss=nmiss stderr=se mean=mean stderr=stderr median=median q1=q1 q3=q3 min=min max=max std=sd;
+112        run;
+113
+114        data stat1;
+115        set stat;
+116        length text1 - text6 $200;
+117        ord1= &ord1;
+118        if n^=. then text1=strip(put(n,best.));
+119        if mean^=. and sd^=. then text2=strip(put(mean,11.2))||' ('||strip(put(sd,11.3))||')';
+120        else if mean^=. and sd=. then text2=strip(put(mean,11.2))||' (NE)';
+121        text3=strip(put(round(se,0.001), 11.3));
+122        if median ^=. then text4=strip(put(median,11.));
+123        if q1^=. and q3^=. then text5=strip(put(q1,11.))||' ; '||strip(put(q3,11.));
+124        if min^=. and max^=. then text6=strip(put(min,11.0))||' ; '||strip(put(max,11.0));
+125        run;
+126
+127        proc transpose data=stat1 out=t_stat1(drop=_:);
+128          by ord1;
+129          var text1-text6;
+130        run;
+131
+132        proc sort; by ord1; run;
+133
+134        data &dsout;
+135          set t_stat1;
+136          by ord1;
+137          if first.ord1 then grpord=1;
+138          else grpord+1;
+139          length V1 $200;
+140          ord=_n_;
+141          V1=strip(put(ord,A.));
+142        run;
+143
+144        %mend cont;
+145
+146        %cont(var=trust,    dsout=mc1,    ord1=7);
+NOTE: PROC MEANS
+NOTE: Output dataset WORK.STAT has 1 observations and 13 variables.
+NOTE: PROC MEANS statement used.
+NOTE: DATA WORK.STAT1
+
+
+NOTE: There were 1 observations read from the data set WORK.STAT.
+NOTE: The data set WORK.STAT1 has 1 observations and 20 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC TRANSPOSE data=WORK.STAT1
+
+NOTE: The data set WORK.T_STAT1 has 6 observations and 2 variables.
+NOTE: PROC SORT data=WORK.T_STAT1
+
+NOTE: There were 6 observations read from the data set WORK.T_STAT1.
+NOTE: The data set WORK.T_STAT1 has 6 observations and 2 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.MC1
+
+
+NOTE: There were 6 observations read from the data set WORK.T_STAT1.
+NOTE: The data set WORK.MC1 has 6 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+147        %cont(var=pam_sum,  dsout=mc2,    ord1=8);
+NOTE: PROC MEANS
+NOTE: Output dataset WORK.STAT has 1 observations and 13 variables.
+NOTE: PROC MEANS statement used.
+NOTE: DATA WORK.STAT1
+
+
+NOTE: There were 1 observations read from the data set WORK.STAT.
+NOTE: The data set WORK.STAT1 has 1 observations and 20 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC TRANSPOSE data=WORK.STAT1
+
+NOTE: The data set WORK.T_STAT1 has 6 observations and 2 variables.
+NOTE: PROC SORT data=WORK.T_STAT1
+
+NOTE: There were 6 observations read from the data set WORK.T_STAT1.
+NOTE: The data set WORK.T_STAT1 has 6 observations and 2 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.MC2
+
+
+NOTE: There were 6 observations read from the data set WORK.T_STAT1.
+NOTE: The data set WORK.MC2 has 6 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+148        %cont(var=sdm,      dsout=mc3,    ord1=9);
+NOTE: PROC MEANS
+NOTE: Output dataset WORK.STAT has 1 observations and 13 variables.
+NOTE: PROC MEANS statement used.
+NOTE: DATA WORK.STAT1
+
+
+NOTE: There were 1 observations read from the data set WORK.STAT.
+NOTE: The data set WORK.STAT1 has 1 observations and 20 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC TRANSPOSE data=WORK.STAT1
+
+NOTE: The data set WORK.T_STAT1 has 6 observations and 2 variables.
+NOTE: PROC SORT data=WORK.T_STAT1
+
+NOTE: There were 6 observations read from the data set WORK.T_STAT1.
+NOTE: The data set WORK.T_STAT1 has 6 observations and 2 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.MC3
+
+
+NOTE: There were 6 observations read from the data set WORK.T_STAT1.
+NOTE: The data set WORK.MC3 has 6 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+149        %cont(var=sdm,      dsout=mc3,    ord1=9);
+NOTE: PROC MEANS
+NOTE: Output dataset WORK.STAT has 1 observations and 13 variables.
+NOTE: PROC MEANS statement used.
+NOTE: DATA WORK.STAT1
+
+
+NOTE: There were 1 observations read from the data set WORK.STAT.
+NOTE: The data set WORK.STAT1 has 1 observations and 20 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC TRANSPOSE data=WORK.STAT1
+
+NOTE: The data set WORK.T_STAT1 has 6 observations and 2 variables.
+NOTE: PROC SORT data=WORK.T_STAT1
+
+NOTE: There were 6 observations read from the data set WORK.T_STAT1.
+NOTE: The data set WORK.T_STAT1 has 6 observations and 2 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.MC3
+
+
+NOTE: There were 6 observations read from the data set WORK.T_STAT1.
+NOTE: The data set WORK.MC3 has 6 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+150        %cont(var=socsupport,      dsout=mc4,    ord1=10);
+NOTE: PROC MEANS
+NOTE: Output dataset WORK.STAT has 1 observations and 13 variables.
+NOTE: PROC MEANS statement used.
+NOTE: DATA WORK.STAT1
+
+
+NOTE: There were 1 observations read from the data set WORK.STAT.
+NOTE: The data set WORK.STAT1 has 1 observations and 20 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC TRANSPOSE data=WORK.STAT1
+
+NOTE: The data set WORK.T_STAT1 has 6 observations and 2 variables.
+NOTE: PROC SORT data=WORK.T_STAT1
+
+NOTE: There were 6 observations read from the data set WORK.T_STAT1.
+NOTE: The data set WORK.T_STAT1 has 6 observations and 2 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.MC4
+
+
+NOTE: There were 6 observations read from the data set WORK.T_STAT1.
+NOTE: The data set WORK.MC4 has 6 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+151
+152
+153
+154        data dummy;
+155        length v1 $ 200;
+156         v1 = 'Age Category, n (%)';                ord1=1;  grpord=0; output;
+157         v1 = 'Gender, n (%)';                      ord1=2;  grpord=0; output;
+158         v1 = 'Race, n (%)';                        ord1=2.1;  grpord=0; output;
+159         v1 = 'Married, n (%)';                     ord1=3;  grpord=0; output;
+160         v1 = 'Education, n (%)';                   ord1=4;  grpord=0; output;
+161         v1 = 'Income, n (%)';                      ord1=5;  grpord=0; output;
+162         v1 = 'Financialstrain, n (%)';             ord1=6;  grpord=0; output;
+163         v1 = 'Trust score';                        ord1=7;  grpord=0; output;
+164         v1 = 'Patient Activation Measure score';  ord1=8; grpord=0; output;
+165         v1 = 'Shared Decision Making score';  ord1=9; grpord=0; output;
+166         v1 = 'Social Support score';  ord1=10; grpord=0; output;
+167        run;
+NOTE: DATA WORK.DUMMY
+
+
+NOTE: The data set WORK.DUMMY has 11 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+168
+169
+170        data all_Stat;
+171         set dummy agefq sexfq rcfq marfq edfq incfq finfq mc:;
+172        run;
+NOTE: DATA WORK.ALL_STAT
+
+
+NOTE: There were 11 observations read from the data set WORK.DUMMY.
+NOTE: There were 3 observations read from the data set WORK.AGEFQ.
+NOTE: There were 2 observations read from the data set WORK.SEXFQ.
+NOTE: There were 3 observations read from the data set WORK.RCFQ.
+NOTE: There were 2 observations read from the data set WORK.MARFQ.
+NOTE: There were 2 observations read from the data set WORK.EDFQ.
+NOTE: There were 2 observations read from the data set WORK.INCFQ.
+NOTE: There were 2 observations read from the data set WORK.FINFQ.
+NOTE: There were 6 observations read from the data set WORK.MC1.
+NOTE: There were 6 observations read from the data set WORK.MC2.
+NOTE: There were 6 observations read from the data set WORK.MC3.
+NOTE: There were 6 observations read from the data set WORK.MC4.
+NOTE: The data set WORK.ALL_STAT has 51 observations and 13 variables.
+NOTE: DATA elapsed:
+  wall  0.02 seconds
+  cpu   0.02 seconds
+173
+174
+175        proc sort data=all_stat; by ord1; run;
+NOTE: PROC SORT data=WORK.ALL_STAT
+
+NOTE: There were 51 observations read from the data set WORK.ALL_STAT.
+NOTE: The data set WORK.ALL_STAT has 51 observations and 13 variables.
+NOTE: PROC SORT statement used.
+176
+177        data final_(rename=(v1_=v1));
+178         set all_stat;
+179         if grpord ^=0 then v1_='  '||v1;
+180         else v1_=v1;
+181         drop v1;
+182        run;
+NOTE: DATA WORK.FINAL_
+
+
+NOTE: There were 51 observations read from the data set WORK.ALL_STAT.
+NOTE: The data set WORK.FINAL_ has 51 observations and 13 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+183
+184        proc sort data=final_; by ord1; run;
+NOTE: PROC SORT data=WORK.FINAL_
+
+NOTE: There were 51 observations read from the data set WORK.FINAL_.
+NOTE: The data set WORK.FINAL_ has 51 observations and 13 variables.
+NOTE: PROC SORT statement used.
+185
+186        *************************;
+187        *************************;
+188        options nonumber nodate papersize = A4 orientation = portrait;
+NOTE: Option PAPERSIZE changed to A4.
+NOTE: Option ORIENTATION changed to PORTRAIT.
+189        ods escapechar="^";
+190        ods rtf path="." file="SDM_Baseline Characteristics.rtf";
+191        proc report data = final_ split = "|"
+192        style(report)={rules=cols cellspacing=2 cellpadding=2}
+193        style(header)={background=white borderbottomwidth=0.75pt}
+194        style(column)={asis=on};
+195        columns ("Table |Baseline Characteristics"
+196         ord1 grpord v1 col1);
+197
+198        define ord1 /order order=internal noprint;
+199        define grpord /order order=internal noprint;
+200        define v1 /display style(column)={cellwidth=250pt} "Parameter|Statistic";
+201        define col1 /display center style(column)={cellwidth=100pt} "N=%cmpres(&nobs)";
+202
+203        compute grpord;
+204         if grpord = 0 then call define(_row_,"style","style={bordertopwidth=0.75pt}");
+205         if grpord = 0 then call define(_col_,"style","style={font_weight=bold}");
+206        endcomp;
+207
+208        compute after _page_ /style={bordertopwidth=0.75pt font_size=9.5pt};
+209        endcomp;
+210        run;
+NOTE: PROC REPORT data=WORK.FINAL_
+
+
+NOTE: There were 51 observations read from the data set WORK.FINAL_.
+NOTE: PROC REPORT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+211        ods rtf close;
+NOTE: ODS RTF: wrote report to /tmp/work/r_9c1308c71b4d4875a347f06f9b23c538/SDM_Baseline Characteristics.rtf.
+212
+213
+214

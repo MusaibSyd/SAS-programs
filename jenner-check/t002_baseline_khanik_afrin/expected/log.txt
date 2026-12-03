@@ -1,0 +1,768 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* sample stand-in for the abc.ad3 dataset the script reads */
+5          libname abc ".";
+NOTE: Library ABC assigned path=..
+6          data abc.ad3;
+7            call streaminit(3);
+8            do idno = 1 to 60;
+9              if mod(idno,2)=0 then group='Khanik'; else group='Afrin';
+10             agec = ifc(rand('uniform')<.5, '7 - 10', '11 - 14');
+11             gen = ifc(rand('uniform')<.5, 'Boy', 'Girl');
+12             inf = ifc(rand('uniform')<.3, 'Yes', 'No');
+13             ging = ifc(rand('uniform')<.4, 'Yes', 'No');
+14             plql = ifc(rand('uniform')<.5, 'Yes', 'No');
+15             painl = ifc(rand('uniform')<.5, 'None', 'Mild');
+16             tb = ifc(rand('uniform')<.7, 'Yes', 'No');
+17             tbf = ifc(rand('uniform')<.5, '<= 2 Times a Week', '> 2 Times a Week');
+18             cs = ifc(rand('uniform')<.5, '<= 2 Times a Week', '> 2 Times a Week');
+19             sds = ifc(rand('uniform')<.5, '<= 2 Times a Week', '> 2 Times a Week');
+20             sitm = ifc(rand('uniform')<.5, 'Yes', 'No');
+21             dst = ifc(rand('uniform')<.5, 'Mixed', 'Primary');
+22             treat = ifc(rand('uniform')<.5, 'Filling', 'Extraction');
+23             output;
+24           end;
+25         run;
+NOTE: DATA ABC.AD3
+
+
+NOTE: The data set ABC.AD3 has 60 observations and 15 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+26
+27         proc datasets lib=work
+28          nolist kill;
+29         quit;
+NOTE: PROC DATASETS library=WORK
+
+30         run;
+31
+32         libname abc ".";
+NOTE: Library ABC assigned path=..
+33
+34         data dummy;
+35         length v1 $ 200;
+36          v1 = 'Age (Year)';                  ord1=1; grpord=0; output;
+37          v1 = 'Sex, n (%)';                  ord1=2; grpord=0; output;
+38          v1 = 'Infection Present, n (%)';    ord1=3; grpord=0; output;
+39          v1 = 'Gingiva, n (%)';                     ord1=4; grpord=0; output;
+40          v1 = 'Plaque Level, n (%)';                ord1=5; grpord=0; output;
+41          v1 = 'Pain Level, n (%)';                  ord1=6; grpord=0; output;
+42          v1 = 'Toothbrush, n (%)';                  ord1=7; grpord=0; output;
+43          v1 = 'Toothbrush Use Frequency, n (%)';    ord1=8; grpord=0; output;
+44          v1 = 'Candies and Sweet Frequency, n (%)'; ord1=9; grpord=0; output;
+45          v1 = 'Sugardrinks and Soda, n (%)';        ord1=10; grpord=0; output;
+46          v1 = 'Sugar in Tea and Milk, n (%)';       ord1=11; grpord=0; output;
+47          v1 = 'Dentition Status';                   ord1=12; grpord=0; output;
+48          v1 = 'Dental Procedures Perfomed, n (%)';  ord1=13; grpord=0; output;
+49
+50         run;
+NOTE: DATA WORK.DUMMY
+
+
+NOTE: The data set WORK.DUMMY has 13 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+51
+52
+53         data tot_;
+54          set abc.ad3;
+55          if group in ('Khanik' 'Afrin');
+56         run;
+NOTE: DATA WORK.TOT_
+
+
+NOTE: There were 60 observations read from the data set ABC.AD3.
+NOTE: The data set WORK.TOT_ has 60 observations and 15 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+57
+58         proc sort data=tot_ out=tot; by group; run;
+NOTE: PROC SORT data=WORK.TOT_
+
+NOTE: There were 60 observations read from the data set WORK.TOT_.
+NOTE: The data set WORK.TOT has 60 observations and 15 variables.
+NOTE: PROC SORT statement used.
+59
+60         proc sql noprint;
+61          select count(*)
+62          into :nobs
+63          from tot;
+64          quit;
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+65
+66         proc freq data=tot noprint;
+67         	table group / out=total(drop=percent rename=(count=headc));
+68         run;
+NOTE: PROC FREQ
+NOTE: Output dataset WORK.TOTAL has 2 observations and 2 variables.
+NOTE: PROC FREQ statement used.
+69
+70         proc sort data=total; by group; run;
+NOTE: PROC SORT data=WORK.TOTAL
+
+NOTE: There were 2 observations read from the data set WORK.TOTAL.
+NOTE: The data set WORK.TOTAL has 2 observations and 2 variables.
+NOTE: PROC SORT statement used.
+71
+72         %macro demofrq (var=, dsout=, ord1=);
+73
+74         proc freq data=tot noprint;
+75         	table &var.*group / out=freq_tot(drop=percent);
+76         	where &var not in ('.' '');
+77         run;
+78
+79         proc sort data=freq_tot; by group; run;
+80
+81         data prefin;
+82         	merge total(in=a) freq_tot(in=b);
+83         	by group;
+84         	length countc v1 $100.;
+85         	if count ne . then countc=strip(put(count,4.)||" ("||put((count/headc)*100,4.1)||"%)");
+86         	else countc=strip(put(count,4.));
+87         	ord1=&ord1;
+88         	v1=&var.;
+89         run;
+90
+91         proc sort; by ord1 v1; run;
+92
+93         proc transpose data=prefin out=t_prefin(drop=_name_);
+94         	by ord1 v1;
+95         	id group;
+96         	var countc;
+97         run;
+98         proc sort; by ord1; run;
+99
+100        data &dsout.;
+101         set t_prefin;
+102         by ord1;
+103         if first.ord1 then grpord=1;
+104         else grpord+1;
+105        run;
+106
+107        %mend;
+108
+109        %demofrq (var=agec,  dsout=fq1,  ord1=1);
+NOTE: PROC FREQ
+NOTE: Output dataset WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC FREQ statement used.
+NOTE: PROC SORT data=WORK.FREQ_TOT
+
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.PREFIN
+
+
+NOTE: There were 2 observations read from the data set WORK.TOTAL.
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.PREFIN
+
+NOTE: There were 4 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC TRANSPOSE data=WORK.PREFIN
+
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT data=WORK.T_PREFIN
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.FQ1
+
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.FQ1 has 2 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+110        %demofrq (var=gen,   dsout=fq2,  ord1=2);
+NOTE: PROC FREQ
+NOTE: Output dataset WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC FREQ statement used.
+NOTE: PROC SORT data=WORK.FREQ_TOT
+
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.PREFIN
+
+
+NOTE: There were 2 observations read from the data set WORK.TOTAL.
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.PREFIN
+
+NOTE: There were 4 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC TRANSPOSE data=WORK.PREFIN
+
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT data=WORK.T_PREFIN
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.FQ2
+
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.FQ2 has 2 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+111        %demofrq (var=inf,   dsout=fq3,  ord1=3);
+NOTE: PROC FREQ
+NOTE: Output dataset WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC FREQ statement used.
+NOTE: PROC SORT data=WORK.FREQ_TOT
+
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.PREFIN
+
+
+NOTE: There were 2 observations read from the data set WORK.TOTAL.
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.PREFIN
+
+NOTE: There were 4 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC TRANSPOSE data=WORK.PREFIN
+
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT data=WORK.T_PREFIN
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.FQ3
+
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.FQ3 has 2 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+112        %demofrq (var=ging,  dsout=fq4,  ord1=4);
+NOTE: PROC FREQ
+NOTE: Output dataset WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC FREQ statement used.
+NOTE: PROC SORT data=WORK.FREQ_TOT
+
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.PREFIN
+
+
+NOTE: There were 2 observations read from the data set WORK.TOTAL.
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.PREFIN
+
+NOTE: There were 4 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC TRANSPOSE data=WORK.PREFIN
+
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT data=WORK.T_PREFIN
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.FQ4
+
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.FQ4 has 2 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+113        %demofrq (var=plql,  dsout=fq5,  ord1=5);
+NOTE: PROC FREQ
+NOTE: Output dataset WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC FREQ statement used.
+NOTE: PROC SORT data=WORK.FREQ_TOT
+
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.PREFIN
+
+
+NOTE: There were 2 observations read from the data set WORK.TOTAL.
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.PREFIN
+
+NOTE: There were 4 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC TRANSPOSE data=WORK.PREFIN
+
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT data=WORK.T_PREFIN
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.FQ5
+
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.FQ5 has 2 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+114        %demofrq (var=painl, dsout=fq6,  ord1=6);
+NOTE: PROC FREQ
+NOTE: Output dataset WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC FREQ statement used.
+NOTE: PROC SORT data=WORK.FREQ_TOT
+
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.PREFIN
+
+
+NOTE: There were 2 observations read from the data set WORK.TOTAL.
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.PREFIN
+
+NOTE: There were 4 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC TRANSPOSE data=WORK.PREFIN
+
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT data=WORK.T_PREFIN
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.FQ6
+
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.FQ6 has 2 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+115        %demofrq (var=tb,    dsout=fq7,  ord1=7);
+NOTE: PROC FREQ
+NOTE: Output dataset WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC FREQ statement used.
+NOTE: PROC SORT data=WORK.FREQ_TOT
+
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.PREFIN
+
+
+NOTE: There were 2 observations read from the data set WORK.TOTAL.
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.PREFIN
+
+NOTE: There were 4 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC TRANSPOSE data=WORK.PREFIN
+
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT data=WORK.T_PREFIN
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.FQ7
+
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.FQ7 has 2 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+116        %demofrq (var=tbf,   dsout=fq8,  ord1=8);
+NOTE: PROC FREQ
+NOTE: Output dataset WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC FREQ statement used.
+NOTE: PROC SORT data=WORK.FREQ_TOT
+
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.PREFIN
+
+
+NOTE: There were 2 observations read from the data set WORK.TOTAL.
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.PREFIN
+
+NOTE: There were 4 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC TRANSPOSE data=WORK.PREFIN
+
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT data=WORK.T_PREFIN
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.FQ8
+
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.FQ8 has 2 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+117        %demofrq (var=cs,    dsout=fq9,  ord1=9);
+NOTE: PROC FREQ
+NOTE: Output dataset WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC FREQ statement used.
+NOTE: PROC SORT data=WORK.FREQ_TOT
+
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.PREFIN
+
+
+NOTE: There were 2 observations read from the data set WORK.TOTAL.
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.PREFIN
+
+NOTE: There were 4 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC TRANSPOSE data=WORK.PREFIN
+
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT data=WORK.T_PREFIN
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.FQ9
+
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.FQ9 has 2 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+118        %demofrq (var=sds,   dsout=fq10,  ord1=10);
+NOTE: PROC FREQ
+NOTE: Output dataset WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC FREQ statement used.
+NOTE: PROC SORT data=WORK.FREQ_TOT
+
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.PREFIN
+
+
+NOTE: There were 2 observations read from the data set WORK.TOTAL.
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.PREFIN
+
+NOTE: There were 4 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC TRANSPOSE data=WORK.PREFIN
+
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT data=WORK.T_PREFIN
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.FQ10
+
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.FQ10 has 2 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+119        %demofrq (var=sitm,  dsout=fq11,  ord1=11);
+NOTE: PROC FREQ
+NOTE: Output dataset WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC FREQ statement used.
+NOTE: PROC SORT data=WORK.FREQ_TOT
+
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.PREFIN
+
+
+NOTE: There were 2 observations read from the data set WORK.TOTAL.
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.PREFIN
+
+NOTE: There were 4 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC TRANSPOSE data=WORK.PREFIN
+
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT data=WORK.T_PREFIN
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.FQ11
+
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.FQ11 has 2 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+120        %demofrq (var=dst, dsout=fq12,  ord1=12);
+NOTE: PROC FREQ
+NOTE: Output dataset WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC FREQ statement used.
+NOTE: PROC SORT data=WORK.FREQ_TOT
+
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.PREFIN
+
+
+NOTE: There were 2 observations read from the data set WORK.TOTAL.
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.PREFIN
+
+NOTE: There were 4 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC TRANSPOSE data=WORK.PREFIN
+
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT data=WORK.T_PREFIN
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.FQ12
+
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.FQ12 has 2 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+121        %demofrq (var=treat, dsout=fq13,  ord1=13);
+NOTE: PROC FREQ
+NOTE: Output dataset WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC FREQ statement used.
+NOTE: PROC SORT data=WORK.FREQ_TOT
+
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.FREQ_TOT has 4 observations and 3 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.PREFIN
+
+
+NOTE: There were 2 observations read from the data set WORK.TOTAL.
+NOTE: There were 4 observations read from the data set WORK.FREQ_TOT.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=WORK.PREFIN
+
+NOTE: There were 4 observations read from the data set WORK.PREFIN.
+NOTE: The data set WORK.PREFIN has 4 observations and 7 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC TRANSPOSE data=WORK.PREFIN
+
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT data=WORK.T_PREFIN
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.T_PREFIN has 2 observations and 4 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA WORK.FQ13
+
+
+NOTE: There were 2 observations read from the data set WORK.T_PREFIN.
+NOTE: The data set WORK.FQ13 has 2 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+122
+123        *************;
+124
+125        data all_Stat;
+126         set dummy fq:;
+127        run;
+NOTE: DATA WORK.ALL_STAT
+
+
+NOTE: There were 13 observations read from the data set WORK.DUMMY.
+NOTE: There were 2 observations read from the data set WORK.FQ1.
+NOTE: There were 2 observations read from the data set WORK.FQ10.
+NOTE: There were 2 observations read from the data set WORK.FQ11.
+NOTE: There were 2 observations read from the data set WORK.FQ12.
+NOTE: There were 2 observations read from the data set WORK.FQ13.
+NOTE: There were 2 observations read from the data set WORK.FQ2.
+NOTE: There were 2 observations read from the data set WORK.FQ3.
+NOTE: There were 2 observations read from the data set WORK.FQ4.
+NOTE: There were 2 observations read from the data set WORK.FQ5.
+NOTE: There were 2 observations read from the data set WORK.FQ6.
+NOTE: There were 2 observations read from the data set WORK.FQ7.
+NOTE: There were 2 observations read from the data set WORK.FQ8.
+NOTE: There were 2 observations read from the data set WORK.FQ9.
+NOTE: The data set WORK.ALL_STAT has 39 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.03 seconds
+  cpu   0.03 seconds
+128
+129
+130        proc sort data=all_stat; by ord1; run;
+NOTE: PROC SORT data=WORK.ALL_STAT
+
+NOTE: There were 39 observations read from the data set WORK.ALL_STAT.
+NOTE: The data set WORK.ALL_STAT has 39 observations and 5 variables.
+NOTE: PROC SORT statement used.
+131
+132        data final_(rename=(v1_=v1));
+133         set all_stat;
+134         if grpord ^=0 then v1_='  '||v1;
+135         else v1_=v1;
+136         if grpord ^= 0 then do;
+137          array nvars {2} khanik afrin;
+138          do i = 1 to 2;
+139          if nvars{i} = '' then nvars{i} = '0';
+140          end;
+141          end;
+142         drop v1 i;
+143        run;
+NOTE: DATA WORK.FINAL_
+
+
+NOTE: There were 39 observations read from the data set WORK.ALL_STAT.
+NOTE: The data set WORK.FINAL_ has 39 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+144
+145
+146        proc sql noprint;
+147        	  select count(distinct idno) into :n1 from tot where  group='Khanik';
+148        	  select count(distinct idno) into :n3 from tot where  group='Afrin';
+149        quit;
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+150
+151        proc sort data=final_; by ord1; run;
+NOTE: PROC SORT data=WORK.FINAL_
+
+NOTE: There were 39 observations read from the data set WORK.FINAL_.
+NOTE: The data set WORK.FINAL_ has 39 observations and 5 variables.
+NOTE: PROC SORT statement used.
+152
+153        *************************;
+154        *************************;
+155        options nonumber nodate papersize = A4 orientation = portrait;
+NOTE: Option PAPERSIZE changed to A4.
+NOTE: Option ORIENTATION changed to PORTRAIT.
+156        ods escapechar="^";
+157        ods rtf path="." file="Baseline_Characteristics_Khanik_Afrin.rtf";
+158        proc report data = final_ split = "|"
+159        style(report)={rules=cols cellspacing=2 cellpadding=2}
+160        style(header)={background=white borderbottomwidth=0.75pt}
+161        style(column)={asis=on};
+162        columns ("Table |Baseline Characteristics Khanik and Afrin"
+163         ord1 grpord v1 khanik afrin);
+164
+165        define ord1 /order order=internal noprint;
+166        define grpord /order order=internal noprint;
+167        define v1 /display style(column)={cellwidth=250pt} "Parameter|Statistic";
+168        define khanik /display center style(column)={cellwidth=100pt} "Khanik|(N=%cmpres(&n1))";
+169        define afrin /display center style(column)={cellwidth=100pt} "Afrin|(N=%cmpres(&n3))";
+170
+171        compute grpord;
+172         if grpord = 0 then call define(_row_,"style","style={bordertopwidth=0.75pt}");
+173         if grpord = 0 then call define(_col_,"style","style={font_weight=bold}");
+174        endcomp;
+175
+176        compute after _page_ /style={bordertopwidth=0.75pt font_size=9.5pt};
+177        endcomp;
+178        run;
+NOTE: PROC REPORT data=WORK.FINAL_
+
+
+NOTE: There were 39 observations read from the data set WORK.FINAL_.
+NOTE: PROC REPORT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+179        ods rtf close;
+NOTE: ODS RTF: wrote report to /tmp/work/r_fb619ffed00a450b997b43d19553b234/Baseline_Characteristics_Khanik_Afrin.rtf.

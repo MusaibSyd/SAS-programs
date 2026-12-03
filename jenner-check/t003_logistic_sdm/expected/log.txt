@@ -1,0 +1,438 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* sample stand-in for the analyses.pam_trust dataset the script reads */
+5          libname analyses ".";
+NOTE: Library ANALYSES assigned path=..
+6          data analyses.pam_trust;
+7            call streaminit(7);
+8            do idno = 1 to 95;
+9              r = rand('uniform');
+10             if r < .45 then age_cat='<65'; else if r < .8 then age_cat='65 - 74'; else age_cat='>=75';
+11             if rand('uniform') < .5 then do; gendern=1; gender='Male'; end; else do; gendern=0; gender='Female'; end;
+12             k = ceil(rand('uniform')*3);
+13             race = scan('White,Black/African American,Other', k, ',');
+14             racen = k;
+15             educationn = (rand('uniform') < .6);
+16             education = ifc(educationn=1, 'Greater than High School', 'High School or Less');
+17             incomen = (rand('uniform') < .55);
+18             income = ifc(incomen=1, '>20,000', '<=20,000');
+19             married = ifc(rand('uniform') < .5, 'Yes', 'No');
+20             financialstrain = ifc(rand('uniform') < .4, 'Yes', 'No');
+21             trust = round(20 + rand('normal')*4, 1);
+22             pam_sum = round(60 + rand('normal')*8, 1);
+23             socsupport = round(30 + rand('normal')*5, 1);
+24             sdm = round(26 + rand('normal')*7, 1);
+25             output;
+26
+27           end;
+28           drop r k;
+29         run;
+NOTE: DATA ANALYSES.PAM_TRUST
+
+
+NOTE: The data set ANALYSES.PAM_TRUST has 95 observations and 16 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+30         proc datasets lib=work
+31          nolist kill;
+32         quit;
+NOTE: PROC DATASETS library=WORK
+
+33         run;
+34
+35         libname analyses ".";
+NOTE: Library ANALYSES assigned path=..
+36         /* 1 = Strongly Disagree 2 = Disagree 3 = Slightly disagree 4= Slightly agree 5 = Agree 6 = Strongly Agree*/
+37
+38
+39         data tot_;
+40          set analyses.pam_trust;
+41          if age_cat="<65" then age_catn=0;
+42          else if age_cat="65 - 74" then age_catn=1;
+43          else if age_cat=">=75" then age_catn=2;
+44          else if age_cat="Missing" then age_catn=.;
+45          if financialstrain="Yes" then fstn=0;
+46          else if financialstrain="No" then fstn=1;
+47          if gendern=1 then genn=0;
+48          else if gendern=0 then genn=1;
+49          if .<sdm<=26 then sdmc="SDM Score <=26";
+50          else if sdm > 26 then sdmc="SDM Score >26";
+51
+52         run;
+NOTE: DATA WORK.TOT_
+
+
+NOTE: There were 95 observations read from the data set ANALYSES.PAM_TRUST.
+NOTE: The data set WORK.TOT_ has 95 observations and 20 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+53
+54         proc sort data=tot_ nodupkey out=tot; by idno; run;
+NOTE: PROC SORT data=WORK.TOT_
+
+NOTE: There were 95 observations read from the data set WORK.TOT_.
+NOTE: 0 observations with duplicate key values were deleted.
+NOTE: The data set WORK.TOT has 95 observations and 20 variables.
+NOTE: PROC SORT statement used.
+55
+56         proc sql noprint;
+57          select count(*)
+58          into :nobs
+59          from tot;
+60          quit;
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+61
+62
+63         ods output ParameterEstimates=pe01 OddsRatios=or01;
+NOTE: ODS OUTPUT: PARAMETERESTIMATES -> WORK.PE01
+NOTE: ODS OUTPUT: ODDSRATIOS -> WORK.OR01
+64         proc logistic data=tot;
+65         class age_catn(ref='0') genn(ref='1') educationn(ref='1') racen(ref='1') incomen (ref='1') fstn (ref='1')/ param=ref;
+66         model sdmc (event='SDM Score >26') = trust socsupport pam_sum age_catn genn educationn racen incomen fstn/selection=stepwise slentry=1 slstay=1;
+67         run;
+NOTE: PROC LOGISTIC data=WORK.TOT
+
+68         quit;
+69
+70
+71         data or02;
+72         set or01;
+73         length cat $200;
+74         variable=strip(scan(effect,1,''));
+75         cat=strip(scan(effect,2,''));
+76         drop effect;
+77         run;
+NOTE: DATA WORK.OR02
+
+
+NOTE: There were 9 observations read from the data set WORK.OR01.
+NOTE: The data set WORK.OR02 has 9 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+78
+79         proc sort data=or02; by variable; run;
+NOTE: PROC SORT data=WORK.OR02
+
+NOTE: There were 9 observations read from the data set WORK.OR02.
+NOTE: The data set WORK.OR02 has 9 observations and 5 variables.
+NOTE: PROC SORT statement used.
+80
+81         proc sort data=pe01 out=pe02(keep= variable probchisq classval0 rename=(classval0=cat)) ; by variable;
+82         where variable ^= 'Intercept';
+83         run;
+NOTE: PROC SORT data=WORK.PE01
+
+NOTE: There were 9 observations read from the data set WORK.PE01.
+      WHERE variable not = 'Intercept';
+NOTE: The data set WORK.PE02 has 9 observations and 3 variables.
+NOTE: PROC SORT statement used.
+84
+85         data all;
+86          merge or02(in=a) pe02(in=b);
+87          by variable cat;
+88          if a and b;
+89          length var $200;
+90          if variable='age_catn' and cat='1' then var='age1';
+91          else if variable='age_catn' and cat='2' then var='age2';
+92          else if variable='educationn' and cat='0' then var='edu0';
+93          else if variable='fstn' and cat='0' then var='fst0';
+94          else if variable='genn' and cat='0' then var='gen0';
+95          else if variable='incomen' and cat='0' then var='inc0';
+96          else if variable='racen' and cat='2' then var='race2';
+97          else if variable='racen' and cat='3' then var='race3';
+98          else var=variable;
+99         run;
+NOTE: DATA WORK.ALL
+
+WARNING: Multiple lengths were specified for the BY variable variable by input data sets. This may cause unexpected results.
+WARNING: Multiple lengths were specified for the BY variable cat by input data sets. This may cause unexpected results.
+
+NOTE: There were 9 observations read from the data set WORK.OR02.
+NOTE: There were 9 observations read from the data set WORK.PE02.
+NOTE: The data set WORK.ALL has 9 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+100
+101        proc sort; by var;  run;
+NOTE: PROC SORT data=WORK.ALL
+
+NOTE: There were 9 observations read from the data set WORK.ALL.
+NOTE: The data set WORK.ALL has 9 observations and 7 variables.
+NOTE: PROC SORT statement used.
+102
+103        %macro mml (var=, dsout=, num=, lbl=);
+104
+105        data &dsout.;
+106         length v1-v4 $ 200.;
+107         set all;
+108         if upcase(var)="&var" then do;
+109         v2=strip(put(oddsratioest,11.2));
+110         v3=strip(put(lowercl,11.3))||'-'||strip(put(uppercl,11.3));
+111         if .< probchisq <= .0001 then v4=strip('<.0001');
+112         else v4=strip(put(probchisq,6.4));
+113         num=&num.;
+114         ord1 = &num.;
+115         v1=&lbl.;
+116         end;
+117         if ord1 ne .;
+118         keep v: ord1;
+119        run;
+120
+121        %mend;
+122
+123        %mml (var=%str(AGE1),    dsout=fq1, num=1.2, lbl="65 - 74");
+NOTE: DATA WORK.FQ1
+
+
+NOTE: There were 9 observations read from the data set WORK.ALL.
+NOTE: The data set WORK.FQ1 has 0 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+124        %mml (var=%str(AGE2),  dsout=fq2, num=1.3, lbl=">=75");
+NOTE: DATA WORK.FQ2
+
+
+NOTE: There were 9 observations read from the data set WORK.ALL.
+NOTE: The data set WORK.FQ2 has 0 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+125        %mml (var=%str(GEN0),  dsout=fq3, num=2.1, lbl="Female");
+NOTE: DATA WORK.FQ3
+
+
+NOTE: There were 9 observations read from the data set WORK.ALL.
+NOTE: The data set WORK.FQ3 has 1 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+126        %mml (var=%str(RACE2),  dsout=fq4, num=3.2, lbl="Black/African American");
+NOTE: DATA WORK.FQ4
+
+
+NOTE: There were 9 observations read from the data set WORK.ALL.
+NOTE: The data set WORK.FQ4 has 1 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+127        %mml (var=%str(RACE3),  dsout=fq5, num=3.3, lbl="Other");
+NOTE: DATA WORK.FQ5
+
+
+NOTE: There were 9 observations read from the data set WORK.ALL.
+NOTE: The data set WORK.FQ5 has 1 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+128        %mml (var=%str(EDU0),  dsout=fq6, num=4.2, lbl="High School of Less");
+NOTE: DATA WORK.FQ6
+
+
+NOTE: There were 9 observations read from the data set WORK.ALL.
+NOTE: The data set WORK.FQ6 has 1 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+129        %mml (var=%str(INC0),  dsout=fq7, num=5.2, lbl="<=20,000");
+NOTE: DATA WORK.FQ7
+
+
+NOTE: There were 9 observations read from the data set WORK.ALL.
+NOTE: The data set WORK.FQ7 has 1 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+130        %mml (var=%str(FST0),  dsout=fq8, num=6.2, lbl="Yes");
+NOTE: DATA WORK.FQ8
+
+
+NOTE: There were 9 observations read from the data set WORK.ALL.
+NOTE: The data set WORK.FQ8 has 1 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+131        %mml (var=%str(TRUST),  dsout=fq9, num=7.2, lbl="Trust Score");
+NOTE: DATA WORK.FQ9
+
+
+NOTE: There were 9 observations read from the data set WORK.ALL.
+NOTE: The data set WORK.FQ9 has 1 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+132        %mml (var=%str(PAM_SUM),  dsout=fq10, num=8.2, lbl="PAM Score");
+NOTE: DATA WORK.FQ10
+
+
+NOTE: There were 9 observations read from the data set WORK.ALL.
+NOTE: The data set WORK.FQ10 has 1 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+133        %mml (var=%str(SOCSUPPORT),  dsout=fq11, num=9.2, lbl="Social Support Score");
+NOTE: DATA WORK.FQ11
+
+
+NOTE: There were 9 observations read from the data set WORK.ALL.
+NOTE: The data set WORK.FQ11 has 1 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+134
+135
+136        data dummy;
+137        length v1 $ 200;
+138         v1 = 'Age Category';              ord1=1; grpord=0; output;
+139         v1 = 'Gender';                    ord1=2; grpord=0; output;
+140         v1 = 'Race';                      ord1=3; grpord=0; output;
+141         v1 = 'Education';                 ord1=4; grpord=0; output;
+142         v1 = 'Income';                    ord1=5; grpord=0; output;
+143         v1 = 'Financialstrain';           ord1=6; grpord=0; output;
+144         v1 = 'Trust Score';               ord1=7; grpord=0; output;
+145         v1 = 'Patient Activation Measure sum score';  ord1=8; grpord=0; output;
+146         v1 = 'Social support sum score';  ord1=9; grpord=0; output;
+147         run;
+NOTE: DATA WORK.DUMMY
+
+
+NOTE: The data set WORK.DUMMY has 9 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+148
+149        Data dumm2;
+150        length V1 $ 200;
+151        v1='<65'; v2='Reference'; ord1=1.1; output;
+152        v1='Male'; v2='Reference'; ord1=2.1; output;
+153        v1='White'; v2='Reference'; ord1=3.1; output;
+154        v1='Greater than High School'; v2='Reference'; ord1=4.1; output;
+155        v1='>20,000'; v2='Reference'; ord1=5.1; output;
+156        v1='No'; v2='Reference'; ord1=6.1; output;
+157        run;
+NOTE: DATA WORK.DUMM2
+
+
+NOTE: The data set WORK.DUMM2 has 6 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+158
+159        data fqfnl;
+160         set fq:;
+161        run;
+NOTE: DATA WORK.FQFNL
+
+
+NOTE: There were 0 observations read from the data set WORK.FQ1.
+NOTE: There were 1 observations read from the data set WORK.FQ10.
+NOTE: There were 1 observations read from the data set WORK.FQ11.
+NOTE: There were 0 observations read from the data set WORK.FQ2.
+NOTE: There were 1 observations read from the data set WORK.FQ3.
+NOTE: There were 1 observations read from the data set WORK.FQ4.
+NOTE: There were 1 observations read from the data set WORK.FQ5.
+NOTE: There were 1 observations read from the data set WORK.FQ6.
+NOTE: There were 1 observations read from the data set WORK.FQ7.
+NOTE: There were 1 observations read from the data set WORK.FQ8.
+NOTE: There were 1 observations read from the data set WORK.FQ9.
+NOTE: The data set WORK.FQFNL has 9 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.02 seconds
+  cpu   0.02 seconds
+162
+163        data final;
+164         set dummy dumm2 fqfnl;
+165        run;
+NOTE: DATA WORK.FINAL
+
+WARNING: Multiple lengths were specified for the variable v2 by input data set(s). This can cause truncation of data.
+
+NOTE: There were 9 observations read from the data set WORK.DUMMY.
+NOTE: There were 6 observations read from the data set WORK.DUMM2.
+NOTE: There were 9 observations read from the data set WORK.FQFNL.
+NOTE: The data set WORK.FINAL has 24 observations and 8 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+166
+167        proc sort data=final; by ord1; run;
+NOTE: PROC SORT data=WORK.FINAL
+
+NOTE: There were 24 observations read from the data set WORK.FINAL.
+NOTE: The data set WORK.FINAL has 24 observations and 8 variables.
+NOTE: PROC SORT statement used.
+168        run;
+169
+170        data final1(rename=(v1_=v1));
+171         set final;
+172          if grpord ^=0 then v1_='  '||v1;
+173          else v1_=v1;
+174         drop v1;
+175        run;
+NOTE: DATA WORK.FINAL1
+
+
+NOTE: There were 24 observations read from the data set WORK.FINAL.
+NOTE: The data set WORK.FINAL1 has 24 observations and 8 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+176
+177        proc sort data=final1; by ord1; run;
+NOTE: PROC SORT data=WORK.FINAL1
+
+NOTE: There were 24 observations read from the data set WORK.FINAL1.
+NOTE: The data set WORK.FINAL1 has 24 observations and 8 variables.
+NOTE: PROC SORT statement used.
+178
+179        **********;
+180
+181        options nonumber nodate papersize = A4 orientation = portrait;
+NOTE: Option PAPERSIZE changed to A4.
+NOTE: Option ORIENTATION changed to PORTRAIT.
+182        ods escapechar="^";
+183        ods rtf path="." file="Logistic Regression for SDM using median value.rtf";
+184        proc report data = final1 split = "|"
+185        style(report)={rules=cols cellspacing=2 cellpadding=2}
+186        style(header)={background=white borderbottomwidth=0.75pt}
+187        style(column)={asis=on};
+188        columns ("Table |Logistic Regression Model for SDM Using Medain Value"
+189        ord1 grpord v1 v2 v3 v4);
+190
+191        define ord1 /order order=internal noprint;
+192        define grpord / order=internal noprint;
+193        define v1 /display style(column)={cellwidth=340pt} "Parameter";
+194        define v2 /display center style(column)={cellwidth=50pt} "OR";
+195        define v3 /display center style(column)={cellwidth=70pt} "CI";
+196        define v4 /display center style(column)={cellwidth=60pt} "P-value";
+197
+198        compute grpord;
+199         if grpord = 0 then call define(_row_,"style","style={bordertopwidth=0.75pt}");
+200         if grpord = 0 then call define(_col_,"style","style={font_weight=bold}");
+201        endcomp;
+202
+203        compute after _page_ /style={bordertopwidth=0.75pt font_size=9.5pt};
+204         line @1 "Abbreviation: OR=Odds Ratio, CI=Confidence Interval";
+205         line @1 "Only non missing value were included";
+206         line @1 "Dependent variable, SDM scores (event='SDM Score >26')";
+207        endcomp;
+208        run;
+NOTE: PROC REPORT data=WORK.FINAL1
+
+
+NOTE: There were 9 observations read from the data set WORK.FINAL1.
+NOTE: PROC REPORT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+209        ods rtf close;
+NOTE: ODS RTF: wrote report to /tmp/work/r_7cda27726f5a4ee19067ec3c3b88cb96/Logistic Regression for SDM using median value.rtf.
+210
+211        ***End*************;
